@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SSN Masked Input</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 400px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            font-size: 18px;
+            border: 2px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+            letter-spacing: 1px;
+        }
+        input:focus {
+            outline: none;
+            border-color: #4CAF50;
+        }
+        .info {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <label for="ssn">Social Security Number:</label>
+    <input type="text" id="ssn" autocomplete="off">
+    <div class="info">Only the last 4 digits will be visible</div>
+    <div style="margin-top: 20px; padding: 10px; background: #f5f5f5; border-radius: 4px;">
+        <strong>Actual value (for DB):</strong> <span id="actualValue" style="font-family: monospace;"></span>
+    </div>
+
+    <script>
+        const input = document.getElementById('ssn');
+        let realValue = '';
+
+        input.addEventListener('keydown', (e) => {
+            const key = e.key;
+            
+            // Handle backspace
+            if (key === 'Backspace') {
+                e.preventDefault();
+                realValue = realValue.slice(0, -1);
+                updateDisplay();
+                return;
+            }
+            
+            // Handle delete
+            if (key === 'Delete') {
+                e.preventDefault();
+                return;
+            }
+            
+            // Only allow digits
+            if (key >= '0' && key <= '9' && realValue.length < 9) {
+                e.preventDefault();
+                realValue += key;
+                updateDisplay();
+            } else if (key.length === 1) {
+                e.preventDefault();
+            }
+        });
+
+        function updateDisplay() {
+            let display = '';
+            
+            for (let i = 0; i < realValue.length; i++) {
+                if (i < realValue.length - 4) {
+                    display += '*';
+                } else {
+                    display += realValue[i];
+                }
+            }
+            
+            // Add dashes
+            if (display.length > 5) {
+                display = display.slice(0, 3) + '-' + display.slice(3, 5) + '-' + display.slice(5);
+            } else if (display.length > 3) {
+                display = display.slice(0, 3) + '-' + display.slice(3);
+            }
+            
+            input.value = display;
+            document.getElementById('actualValue').textContent = realValue || '(empty)';
+        }
+
+        // Prevent paste
+        input.addEventListener('paste', (e) => {
+            e.preventDefault();
+            const pastedText = e.clipboardData.getData('text');
+            const digits = pastedText.replace(/\D/g, '').slice(0, 9);
+            realValue = digits;
+            updateDisplay();
+        });
+
+        // Get actual SSN
+        function getActualSSN() {
+            return realValue;
+        }
+        //why was this so difficult
+    </script>
+</body>
+</html>
