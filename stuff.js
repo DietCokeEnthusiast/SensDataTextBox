@@ -1,40 +1,104 @@
-function nextStep(step) {
+let totalSteps = 3;
+let currentStep = 1;
 
-    var currentStepId = '#step' + (step - 1);
-    var isValid = true;
-    
-    $(currentStepId + " :input").each(function () {
-        if ($(this).length > 0 && !$(this).valid()) {
-            isValid = false;
-        }
+const form = $("#multiStepForm");
+const nextBtn = $("#nextBtn");
+
+function validateStep(stepNumber) {
+
+    let isValid = true;
+    let stepSelector = "#step" + stepNumber;
+
+    $(stepSelector)
+        .find("input, select, textarea")
+        .each(function () {
+
+            if ($(this).is(":disabled") || $(this).is(":hidden")) {
+                return;
+            }
+
+            if (!form.validate().element(this)) {
+                isValid = false;
+            }
+        });
+
+    return isValid;
+}
+
+function updateNextButtonState() {
+
+    let isValid = validateStep(currentStep);
+    nextBtn.prop("disabled", !isValid);
+}
+
+function monitorStepInputs(stepNumber) {
+
+    let stepSelector = "#step" + stepNumber;
+
+    $(stepSelector).on("keyup change", "input, select, textarea", function () {
+        updateNextButtonState();
     });
+}
 
+function goToStep(stepNumber) {
 
-    $('.form-step').addClass('d-none');
-    $('#step' + step).removeClass('d-none');
+    $(".form-step").addClass("d-none");
+    $("#step" + stepNumber).removeClass("d-none");
 
-    // Update Progress Bar
-    let percent = (step / 3) * 100;
-    $('#formProgress').css('width', percent + '%').text('Step ' + step + ' of 3');
+    currentStep = stepNumber;
 
-    window.scrollTo(0, 0);
+    updateProgressBar();
+    updateNextButtonState();
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function updateProgressBar() {
+
+    let percent = (currentStep / totalSteps) * 100;
+
+    $("#formProgress")
+        .css("width", percent + "%")
+        .text("Step " + currentStep + " of " + totalSteps);
+}
+
+function nextStep() {
+
+    if (!validateStep(currentStep)) {
+        return;
+    }
+
+    if (currentStep < totalSteps) {
+        goToStep(currentStep + 1);
+    }
+}
+
+function previousStep() {
+
+    if (currentStep > 1) {
+        goToStep(currentStep - 1);
+    }
 }
 
 function setSubmitAction() {
-    $('#actionType').val('Submit');
+    $("#actionType").val("Submit");
 }
-
 
 function toggleSubmitButton() {
-    const isChecked = document.getElementById('agreementCheckbox').checked;
-    const submitBtn = document.getElementById('saveBtn');
 
-    // Enable/Disable the button based on the checkbox
+    const isChecked = document.getElementById("agreementCheckbox").checked;
+    const submitBtn = document.getElementById("saveBtn");
+
     submitBtn.disabled = !isChecked;
 
-    // Logic to show/hide the tooltip message
-    const tooltip = document.querySelector('.tooltip');
+    const tooltip = document.querySelector(".tooltip");
     if (tooltip) {
-        tooltip.style.display = isChecked ? 'none' : 'block';
+        tooltip.style.display = isChecked ? "none" : "block";
     }
 }
+
+$(document).ready(function () {
+
+    monitorStepInputs(currentStep);
+    updateNextButtonState(); // Set initial state
+});
